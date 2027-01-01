@@ -532,7 +532,8 @@
       <p class="save-hint" id="saveHint" hidden></p>
       <ul class="file-list" id="resultList"></ul>
       <div class="result-actions">
-        <button type="button" class="btn" id="zipBtn" hidden>Unduh semua (ZIP)</button>
+        <a class="btn" id="zipBtn" hidden>Unduh semua (ZIP)</a>
+        <button type="button" class="btn" id="zipShareBtn" hidden>Simpan / Bagikan ZIP</button>
         <button type="button" class="btn" id="openZipBtn" hidden>Buka ZIP</button>
         <button type="button" class="btn" id="editModeBtn">Ubah mode</button>
         <button type="button" class="btn btn-again" id="againBtn">Kompres lagi</button>
@@ -579,7 +580,8 @@
       </div>
       <span id="pmPagerSpacer"></span>
       <div class="pm-right">
-        <a class="btn solid btn-download" id="pmDownloadBtn" href="#" download target="_blank" rel="noopener">Unduh hasil ini</a>
+        <a class="btn solid btn-download" id="pmDownloadBtn" href="#" download>Unduh hasil ini</a>
+        <button type="button" class="btn btn-open-file btn-share-file" id="pmShareBtn" hidden>Simpan / Bagikan</button>
         <button type="button" class="btn btn-open-file" id="pmOpenBtn">Buka file</button>
         <button type="button" class="btn" id="pmCloseBtn">Tutup</button>
       </div>

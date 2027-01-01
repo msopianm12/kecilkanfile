@@ -93,8 +93,17 @@ function badgeFor(file){
      di HP dalam bingkai;
    - cadangan selalu ada tombol kecil "Buka file": blob dibuka di
      tab baru untuk disimpan manual (tekan lama / menu browser);
-   - di luar bingkai (desktop / domain sendiri): unduhan anchor
-     biasa seperti semula.
+   - di luar bingkai (desktop / domain sendiri, mis. Vercel):
+     tombol utama adalah anchor unduh ASLI di DOM (href blob +
+     atribut download) yang diklik pengguna sendiri, tanpa
+     target="_blank" dan tanpa klik programatis. URL blob-nya
+     dibuat sekali per hasil dan TIDAK dicabut saat diklik maupun
+     saat pratinjau dibuat; hanya dicabut bila hasil diganti,
+     file dihapus, atau daftar dibersihkan. Mencabut URL yang
+     masih dipakai anchor membuat Chrome Android gagal mengunduh
+     dengan pesan "Kesalahan jaringan" walau file-nya ada di
+     memori. Di sampingnya ada tombol cadangan "Simpan / Bagikan"
+     (Web Share API) bila didukung, untuk jalur simpan kedua.
    Umpan balik mengikuti hasil nyata: tidak ada klaim "unduhan
    dimulai" sebelum terbukti, dan batal share bukan error. */
 var IN_FRAME=(function(){
@@ -131,17 +140,29 @@ function shareSupported(){
   }
   return shareProbeCache;
 }
-/* Share hanya dipakai di dalam bingkai; di luar bingkai unduhan
-   anchor normal lebih langsung, termasuk di HP. */
-function useShareRoute(blob,name){
-  return IN_FRAME&&canShareThisFile(fileForShare(blob,name));
-}
-function itemShareRoute(item){
+/* Share jadi jalur utama hanya di dalam bingkai; di luar bingkai
+   unduhan anchor asli yang utama dan share jadi tombol cadangan
+   "Simpan / Bagikan" di sebelahnya. */
+function itemCanShare(item){
   if(item._shareCheckedFor!==item.resultBlob){
     item._shareCheckedFor=item.resultBlob;
-    item._shareRoute=useShareRoute(item.resultBlob,resultName(item));
+    item._canShare=canShareThisFile(fileForShare(item.resultBlob,resultName(item)));
   }
-  return item._shareRoute;
+  return item._canShare;
+}
+function itemShareRoute(item){
+  return IN_FRAME&&itemCanShare(item);
+}
+/* Satu URL blob per hasil, dibuat sekali dan dipakai ulang oleh
+   anchor unduh kartu hasil maupun modal pratinjau. URL lama hanya
+   dicabut bila blob hasilnya benar-benar berganti. */
+function ensureDownloadUrl(item){
+  if(!item||!item.resultBlob)return null;
+  if(item.downloadUrl&&item.downloadBlob===item.resultBlob)return item.downloadUrl;
+  if(item.downloadUrl)URL.revokeObjectURL(item.downloadUrl);
+  item.downloadBlob=item.resultBlob;
+  item.downloadUrl=URL.createObjectURL(item.resultBlob);
+  return item.downloadUrl;
 }
 function flashButton(el,text){
   if(!el)return;
@@ -160,31 +181,31 @@ function restoreButton(el){
   }
   el.classList.remove("downloaded");
 }
-/* Anchor unduh programatis (untuk ZIP, yang tidak punya anchor
-   siap klik). URL blob tidak dicabut cepat supaya HP lambat
-   sempat memulai unduhannya. */
+/* Anchor unduh programatis, hanya jalur terakhir bila anchor asli
+   di DOM tidak tersedia. Tanpa target="_blank": di Chrome Android
+   kombinasi download + _blank pada blob bisa gagal sebagai
+   "Kesalahan jaringan". URL blob tidak dicabut cepat; ditahan
+   minimal 10 menit supaya HP lambat sempat menyalin file besar. */
 function anchorDownload(blob,name,url){
   var ownUrl=!url;
   url=url||URL.createObjectURL(blob);
   var a=document.createElement("a");
-  a.href=url;a.download=name;a.target="_blank";a.rel="noopener";
+  a.href=url;a.download=name;
   a.style.display="none";
   document.body.appendChild(a);
   a.click();
   setTimeout(function(){a.remove();},1000);
-  if(ownUrl)setTimeout(function(){URL.revokeObjectURL(url);},120000);
+  if(ownUrl)setTimeout(function(){URL.revokeObjectURL(url);},600000);
 }
 /* Umpan balik untuk anchor unduh asli yang diklik pengguna.
-   Di dalam bingkai unduhan bisa diblokir diam-diam, jadi jangan
-   mengklaim berhasil; arahkan ke cadangan Buka file. */
-function anchorFeedback(el){
-  if(IN_FRAME){
-    flashButton(el,"Mencoba unduh…");
-    toast("Kalau unduhannya tidak jalan, ketuk Buka file lalu simpan manual dari tab baru.");
-  }else{
-    flashButton(el,"Unduhan dimulai ✓");
-    toast("Unduhan dimulai, cek folder Download di perangkatmu.");
-  }
+   Browser tidak memberi tahu halaman apakah unduhan benar-benar
+   tersimpan, jadi jangan mengklaim berhasil; sebutkan jalur
+   cadangannya apa adanya. */
+function anchorFeedback(el,hasShare){
+  flashButton(el,"Mencoba unduh…");
+  toast(hasShare
+    ? "Unduhan dicoba lewat browser. Kalau gagal atau muncul Kesalahan jaringan, ketuk Simpan / Bagikan."
+    : "Unduhan dicoba lewat browser. Kalau tidak jalan, ketuk Buka file lalu simpan manual dari tab baru.");
 }
 /* Cadangan: buka blob di tab baru. Tanpa noopener supaya nilai
    baliknya bisa dicek (popup yang diblokir mengembalikan null);
@@ -200,19 +221,20 @@ function openBlobFile(blob,name,url,retryLabel){
     if(ownUrl)setTimeout(function(){URL.revokeObjectURL(url);},600000);
     return true;
   }
-  if(ownUrl)setTimeout(function(){URL.revokeObjectURL(url);},60000);
+  if(ownUrl)setTimeout(function(){URL.revokeObjectURL(url);},600000);
   toast(retryLabel
     ? "File sudah siap. Ketuk "+retryLabel+" sekali lagi untuk membukanya."
     : "Tab baru diblokir browser di sini. Pakai tombol Simpan file.");
   return false;
 }
 var shareDeniedCount=0;
-/* Simpan satu blob lewat jalur yang benar untuk konteks ini.
+/* Simpan satu blob lewat lembar bagikan (Web Share API).
    Mengembalikan Promise berisi hasil: "shared" | "cancelled" |
    "retry" (aktivasi klik kedaluwarsa, ketuk sekali lagi) |
-   "failed" | "download". */
-function saveBlob(blob,name,el,url){
-  var file=IN_FRAME?fileForShare(blob,name):null;
+   "failed". Dipakai tombol cadangan "Simpan / Bagikan" di luar
+   bingkai dan tombol utama di dalam bingkai. */
+function shareBlob(blob,name,el){
+  var file=fileForShare(blob,name);
   if(canShareThisFile(file)){
     if(el){
       if(!el.dataset.saveOriginal)el.dataset.saveOriginal=el.innerHTML;
@@ -245,15 +267,25 @@ function saveBlob(blob,name,el,url){
       return "failed";
     });
   }
+  toast("Simpan / Bagikan tidak didukung untuk file ini di browser ini. Coba tombol Buka file.");
+  return Promise.resolve("failed");
+}
+/* Simpan satu blob lewat jalur utama konteks ini: di dalam
+   bingkai lembar bagikan, di luar bingkai anchor unduh. */
+function saveBlob(blob,name,el,url){
+  if(IN_FRAME&&canShareThisFile(fileForShare(blob,name))){
+    return shareBlob(blob,name,el);
+  }
   anchorDownload(blob,name,url);
-  anchorFeedback(el);
+  anchorFeedback(el,false);
   return Promise.resolve("download");
 }
 /* ZIP dibuat sekali lalu di-cache: membuat ZIP itu async dan bisa
    menghabiskan aktivasi klik yang dibutuhkan navigator.share,
    jadi ketukan berikutnya memakai blob siap pakai secara sinkron. */
-var zipCache={key:null,blob:null};
+var zipCache={key:null,blob:null,url:null};
 var zipBtnBusy=false;
+var zipPreparingKey=null;
 function zipKeyOf(done){
   return done.map(function(i){
     return i.id+":"+i.resultBlob.size+":"+resultName(i);
@@ -266,6 +298,46 @@ function zipDefaultLabel(done){
   var share=IN_FRAME&&shareSupported();
   if(zipReadyFor(done))return share?"Simpan ZIP":"Unduh ZIP";
   return share?"Simpan semua (ZIP)":"Unduh semua (ZIP)";
+}
+function zipCanShare(done){
+  if(!zipReadyFor(done))return false;
+  if(zipCache._shareCheckedFor!==zipCache.blob){
+    zipCache._shareCheckedFor=zipCache.blob;
+    zipCache._canShare=canShareThisFile(fileForShare(zipCache.blob,ZIP_RESULT_NAME));
+  }
+  return zipCache._canShare;
+}
+/* Samakan tombol ZIP dengan keadaan cache: bila ZIP sudah siap,
+   tombolnya anchor unduh asli (href blob + download) yang diklik
+   pengguna, URL-nya ditahan sampai ZIP diganti/dibersihkan.
+   ZIP disiapkan di latar belakang setelah hasil tampil (batas
+   total 100 MB supaya memori HP tidak terbebani salinan arsip);
+   di atas itu ketukan pertama yang menyiapkannya. */
+function syncZipButtons(done){
+  var zipBtn=$("zipBtn"),shareBtn=$("zipShareBtn"),openBtn=$("openZipBtn");
+  if(!zipBtn)return;
+  var has=done.length>=1,ready=has&&zipReadyFor(done);
+  zipBtn.hidden=!has;
+  openBtn.hidden=!has;
+  if(ready){
+    zipBtn.href=zipCache.url;
+    zipBtn.setAttribute("download",ZIP_RESULT_NAME);
+  }else{
+    zipBtn.removeAttribute("href");
+    zipBtn.removeAttribute("download");
+  }
+  if(!zipBtnBusy)zipBtn.textContent=zipDefaultLabel(done);
+  shareBtn.hidden=!(ready&&!IN_FRAME&&zipCanShare(done));
+  if(has&&!ready&&!zipPreparingKey){
+    var total=done.reduce(function(t,i){return t+i.resultBlob.size;},0);
+    if(total<=100*1024*1024){
+      zipPreparingKey=zipKeyOf(done);
+      prepareZip(done).then(function(){
+        zipPreparingKey=null;
+        syncZipButtons(state.items.filter(function(i){return i.status==="done";}));
+      }).catch(function(){zipPreparingKey=null;});
+    }
+  }
 }
 function prepareZip(done){
   var key=zipKeyOf(done);
@@ -282,7 +354,11 @@ function prepareZip(done){
     });
     return zip.generateAsync({type:"blob",mimeType:"application/zip",compression:"STORE"});
   }).then(function(blob){
-    zipCache={key:key,blob:blob};
+    /* URL ZIP lama baru dicabut sekarang, saat ZIP penggantinya
+       sudah jadi; URL yang sedang dipakai anchor tidak pernah
+       dicabut di tengah jalan. */
+    if(zipCache.url)URL.revokeObjectURL(zipCache.url);
+    zipCache={key:key,blob:blob,url:URL.createObjectURL(blob)};
     return blob;
   });
 }
@@ -2329,11 +2405,19 @@ function resultName(item){
 }
 var ZIP_RESULT_NAME="kecilkanfile-compress.zip";
 /* ---- pratinjau hasil: lihat dulu, baru unduh ---- */
-function cleanupPreview(item){
+/* keepDownload=true saat pratinjau dibuat ulang untuk hasil yang
+   sama: URL unduh TIDAK boleh dicabut, karena anchor Unduh yang
+   sudah tampil masih menunjuk ke URL itu. Dulu URL-nya dicabut di
+   sini lalu dipakai lagi, dan Chrome Android gagal mengunduh
+   file besar dengan pesan "Kesalahan jaringan". */
+function cleanupPreview(item,keepDownload){
   if(item.previewUrl){URL.revokeObjectURL(item.previewUrl);item.previewUrl=null;}
   if(item.origPreviewUrl){URL.revokeObjectURL(item.origPreviewUrl);item.origPreviewUrl=null;}
-  if(item.downloadUrl){URL.revokeObjectURL(item.downloadUrl);item.downloadUrl=null;}
-  item._shareCheckedFor=null;item._shareRoute=false;
+  if(item.downloadUrl&&!keepDownload){
+    URL.revokeObjectURL(item.downloadUrl);
+    item.downloadUrl=null;item.downloadBlob=null;
+  }
+  item._shareCheckedFor=null;item._canShare=false;
   item.previewLoading=false;item.previewNone=false;item.previewError="";
   item.previewSameBytes=false;
   item.previewPending=false;item.previewStarted=false;
@@ -2385,16 +2469,15 @@ function makePreview(item,force){
      di render) atau pengguna membuka isinya. URL unduh tetap
      disiapkan sekarang supaya tombol Unduh siap diklik. */
   if(item.kind!=="gambar"&&!force&&!item.previewStarted){
-    if(!item.downloadUrl)item.downloadUrl=URL.createObjectURL(item.resultBlob);
+    ensureDownloadUrl(item);
     item.previewPending=true;
     render();
     return;
   }
-  var keepDownload=item.downloadUrl;
-  cleanupPreview(item);
+  cleanupPreview(item,true);
   item.previewStarted=true;
   var resultBlob=item.resultBlob;
-  item.downloadUrl=keepDownload||URL.createObjectURL(resultBlob);
+  ensureDownloadUrl(item);
   function stillCurrent(){
     return item.status==="done"&&item.resultBlob===resultBlob&&
       state.items.some(function(x){return x.id===item.id;});
@@ -2583,10 +2666,11 @@ function openPreview(item){
   $("pmTitle").textContent=resultName(item);
   $("pmMeta").textContent=pmMetaText(item);
   var dl=$("pmDownloadBtn");
-  if(item.downloadUrl){dl.href=item.downloadUrl;}
+  dl.href=ensureDownloadUrl(item)||"#";
   dl.setAttribute("download",resultName(item));
   restoreButton(dl);
   dl.textContent=itemShareRoute(item)?"Simpan file ini":"Unduh hasil ini";
+  $("pmShareBtn").hidden=itemShareRoute(item)||!itemCanShare(item);
   $("pmCompareWrap").hidden=true;
   $("pmDoc").hidden=true;
   $("pmImg").hidden=true;
@@ -2866,8 +2950,14 @@ $("pmDownloadBtn").addEventListener("click",function(ev){
     ev.preventDefault();
     saveBlob(pmItem.resultBlob,resultName(pmItem),this,pmItem.downloadUrl);
   }else{
-    anchorFeedback(this);
+    /* Anchor asli: biarkan browser mengunduh dari href blob-nya,
+       jangan dicegat dan jangan cabut URL-nya. */
+    anchorFeedback(this,itemCanShare(pmItem));
   }
+});
+$("pmShareBtn").addEventListener("click",function(){
+  if(!pmItem)return;
+  shareBlob(pmItem.resultBlob,resultName(pmItem),this);
 });
 $("pmOpenBtn").addEventListener("click",function(){
   if(!pmItem)return;
@@ -2954,13 +3044,12 @@ function buildItem(item,variant){
        (href blob + download). Di dalam bingkai unduhan anchor
        diblokir Chrome, jadi kliknya dialihkan ke lembar bagikan
        dan labelnya jujur: "Simpan file". */
-    if(!item.downloadUrl)item.downloadUrl=URL.createObjectURL(item.resultBlob);
+    ensureDownloadUrl(item);
     var shareRoute=itemShareRoute(item);
     var dl=document.createElement("a");
     dl.className="btn solid btn-download";
     dl.href=item.downloadUrl;
     dl.setAttribute("download",resultName(item));
-    dl.target="_blank";dl.rel="noopener";
     dl.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg>'+(shareRoute?"Simpan file":"Unduh");
     dl.setAttribute("aria-label",(shareRoute?"Simpan hasil ":"Unduh hasil ")+displayName+" ("+formatBytes(item.resultBlob.size)+")");
     dl.addEventListener("click",function(ev){
@@ -2968,10 +3057,24 @@ function buildItem(item,variant){
         ev.preventDefault();
         saveBlob(item.resultBlob,resultName(item),dl,item.downloadUrl);
       }else{
-        anchorFeedback(dl);
+        /* Klik pengguna pada anchor asli; URL blob tidak dicabut. */
+        anchorFeedback(dl,itemCanShare(item));
       }
     });
     actions.appendChild(dl);
+    /* Cadangan kedua yang jelas bila unduhan Chrome gagal:
+       simpan lewat lembar bagikan Android. */
+    if(!shareRoute&&itemCanShare(item)){
+      var shareBtn=document.createElement("button");
+      shareBtn.type="button";
+      shareBtn.className="btn btn-open-file btn-share-file";
+      shareBtn.textContent="Simpan / Bagikan";
+      shareBtn.setAttribute("aria-label","Simpan atau bagikan hasil "+displayName+" lewat lembar bagikan");
+      shareBtn.addEventListener("click",function(){
+        shareBlob(item.resultBlob,resultName(item),shareBtn);
+      });
+      actions.appendChild(shareBtn);
+    }
     /* Cadangan kecil: buka blob di tab baru, simpan manual. */
     var openBtn=document.createElement("button");
     openBtn.type="button";
@@ -3093,9 +3196,7 @@ function render(){
         ?'<span class="dirty-note">Pengaturan berubah sejak hasil ini dibuat. Kompres ulang untuk hasil baru.</span>'
         :"")
     : "<span>Tidak ada hasil.</span>";
-  $("zipBtn").hidden=done.length<1;
-  $("openZipBtn").hidden=done.length<1;
-  if(!zipBtnBusy)$("zipBtn").textContent=zipDefaultLabel(done);
+  syncZipButtons(done);
   /* Petunjuk simpan hanya di dalam bingkai, tempat unduhan
      langsung diblokir dan tombolnya berubah jadi Simpan file. */
   var hint=$("saveHint");
@@ -3104,6 +3205,9 @@ function render(){
     hint.textContent=shareSupported()
       ? "Ketuk Simpan file, lalu pilih Simpan ke perangkat, Files, atau Galeri di lembar bagikan."
       : "Kalau Unduh tidak jalan di sini, ketuk Buka file lalu simpan manual dari tab baru.";
+  }else if(done.length&&shareSupported()){
+    hint.hidden=false;
+    hint.textContent="Kalau unduhan Chrome gagal (Kesalahan jaringan), ketuk Simpan / Bagikan di file-nya untuk menyimpan lewat lembar bagikan.";
   }else{
     hint.hidden=true;
   }
@@ -3411,45 +3515,56 @@ $("logoLink").addEventListener("click",function(ev){
   go("pilih");
   window.scrollTo({top:0,behavior:"smooth"});
 });
-$("zipBtn").addEventListener("click",function(){
+$("zipBtn").addEventListener("click",function(ev){
   var done=state.items.filter(function(i){return i.status==="done";});
-  if(done.length<1)return;
+  if(done.length<1){ev.preventDefault();return;}
   var btn=this;
-  /* Sudah siap: simpan sinkron selagi aktivasi klik masih berlaku,
-     syarat wajib navigator.share di Chrome Android. */
   if(zipReadyFor(done)){
-    saveBlob(zipCache.blob,ZIP_RESULT_NAME,btn);
+    if(IN_FRAME&&zipCanShare(done)){
+      /* Di dalam bingkai unduhan anchor diblokir; lembar bagikan
+         dibuka sinkron selagi aktivasi klik masih berlaku. */
+      ev.preventDefault();
+      shareBlob(zipCache.blob,ZIP_RESULT_NAME,btn);
+    }else{
+      /* Anchor asli href blob + download: biarkan browser yang
+         mengunduh, URL ZIP tidak dicabut saat diklik. */
+      anchorFeedback(btn,zipCanShare(done));
+    }
     return;
   }
+  /* ZIP belum siap (total hasil besar, tidak disiapkan di latar
+     belakang): ketukan ini menyiapkannya, lalu anchor-nya jadi
+     siap diklik sungguhan. Jangan unduh programatis setelah
+     async, itu jalur yang rapuh di Chrome Android. */
+  ev.preventDefault();
+  if(zipBtnBusy)return;
   zipBtnBusy=true;
-  btn.disabled=true;
+  btn.setAttribute("aria-disabled","true");
   btn.textContent="Menyiapkan ZIP…";
-  prepareZip(done).then(function(blob){
+  prepareZip(done).then(function(){
     zipBtnBusy=false;
-    btn.disabled=false;
+    btn.removeAttribute("aria-disabled");
     delete btn.dataset.saveOriginal;
-    btn.textContent=zipDefaultLabel(done);
-    return saveBlob(blob,ZIP_RESULT_NAME,btn);
-  }).then(function(outcome){
-    /* Aktivasi klik keburu kedaluwarsa saat ZIP dibuat: blob sudah
-       di-cache, jadi ketukan berikutnya langsung membuka simpan. */
-    if(outcome==="retry"){
-      restoreButton(btn);
-      btn.textContent=zipDefaultLabel(done);
-    }
+    syncZipButtons(state.items.filter(function(i){return i.status==="done";}));
+    toast("ZIP siap. Ketuk Unduh ZIP sekali lagi untuk mengunduhnya.");
   }).catch(function(){
     zipBtnBusy=false;
-    btn.disabled=false;
-    btn.textContent=zipDefaultLabel(done);
+    btn.removeAttribute("aria-disabled");
+    syncZipButtons(state.items.filter(function(i){return i.status==="done";}));
     toast("Gagal membuat ZIP.");
   });
+});
+$("zipShareBtn").addEventListener("click",function(){
+  var done=state.items.filter(function(i){return i.status==="done";});
+  if(!zipReadyFor(done))return;
+  shareBlob(zipCache.blob,ZIP_RESULT_NAME,this);
 });
 $("openZipBtn").addEventListener("click",function(){
   var done=state.items.filter(function(i){return i.status==="done";});
   if(done.length<1)return;
   var btn=this;
   if(zipReadyFor(done)){
-    openBlobFile(zipCache.blob,ZIP_RESULT_NAME);
+    openBlobFile(zipCache.blob,ZIP_RESULT_NAME,zipCache.url);
     return;
   }
   btn.disabled=true;
@@ -3457,7 +3572,8 @@ $("openZipBtn").addEventListener("click",function(){
   prepareZip(done).then(function(blob){
     btn.disabled=false;
     btn.textContent="Buka ZIP";
-    openBlobFile(blob,ZIP_RESULT_NAME,null,"Buka ZIP");
+    syncZipButtons(state.items.filter(function(i){return i.status==="done";}));
+    openBlobFile(blob,ZIP_RESULT_NAME,zipCache.url,"Buka ZIP");
   }).catch(function(){
     btn.disabled=false;
     btn.textContent="Buka ZIP";
