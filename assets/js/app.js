@@ -772,7 +772,9 @@ var TOOL_LABEL={word:"Kompres Word",ppt:"Kompres PPT",pdf:"Kompres PDF",gambar:"
 var TOOL_FORMAT={word:".docx",ppt:".pptx",pdf:".pdf",gambar:"JPG, PNG, WebP"};
 function setTool(tool){
   state.tool=tool;
-  document.querySelectorAll(".file-icons svg").forEach(function(svg){
+  /* Hanya svg karakter; overlay panah/kepulan di .file-icons bukan
+     karakter dan tidak boleh ikut teredupkan filter alat. */
+  document.querySelectorAll(".file-icons .char svg").forEach(function(svg){
     svg.classList.toggle("dim",tool!=="semua"&&svg.getAttribute("data-kind")!==tool);
   });
   if(tool==="semua"){
@@ -3857,8 +3859,9 @@ showScreen(screenFromHash());
 /* ============================================================
    KecilkanFile — modul gerak landing page (micro-animation).
    Terpisah dari logika kompres: hanya mengatur kelas CSS pada
-   karakter file, entrance sekali jalan, reveal section, dan
-   kontrol jeda teks berjalan. Tanpa library eksternal.
+   karakter file (cerita pembuka Kegedean -> Squish -> Mungil 1x
+   setelah splash, lalu idle), reveal section, dan kontrol jeda
+   teks berjalan. Tanpa library eksternal.
 
    Sistem idle: tiap karakter punya dua jadwal independen
    (kedip + aksi khas) memakai setTimeout rekursif dengan jeda
@@ -3878,7 +3881,12 @@ if(!zone||!icons||!screen)return;
 var chars=Array.prototype.slice.call(icons.querySelectorAll(".char"));
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 var splash=document.documentElement.classList.contains("kf-intro");
-var enterBase=splash?950:0;
+/* Cerita pembuka Kegedean -> Squish -> Mungil (3,0 detik, CSS murni).
+   Idle & sapaan ditahan sampai cerita selesai (storyDone) supaya
+   ekspresi panik/meringis tidak ditimpa kedip/aksi. Reduced-motion:
+   cerita tidak pernah dipasang, karakter langsung Mungil tenang. */
+var storyDone=reduced.matches;
+var storyTimer=null,settleTimer=null,greetTimer=null;
 
 function rand(min,max){return min+Math.random()*(max-min);}
 
@@ -3920,7 +3928,7 @@ var ACT={
 var running=false,inView=true,tabVisible=!document.hidden;
 var landingActive=screen.classList.contains("active");
 function canRun(){
-  return inView&&tabVisible&&landingActive&&!reduced.matches;
+  return storyDone&&inView&&tabVisible&&landingActive&&!reduced.matches;
 }
 
 function scheduleBlink(char,first){
@@ -3960,6 +3968,9 @@ function stopIdle(){
   icons.classList.remove("look-down");
 }
 function syncIdle(){
+  /* Reduced-motion dinyalakan di tengah cerita: akhiri langsung ke
+     state Mungil tenang, jangan biarkan animasi menggantung. */
+  if(reduced.matches&&!storyDone)finishStory();
   if(canRun())startIdle();else stopIdle();
 }
 chars.forEach(function(char){char._t={};});
@@ -3986,18 +3997,44 @@ var mo=new MutationObserver(function(){
 mo.observe(screen,{attributes:true,attributeFilter:["class"]});
 if(reduced.addEventListener)reduced.addEventListener("change",syncIdle);
 
-/* Entrance: Word menyapa dan PDF mengedipkan mata begitu mendarat,
-   lalu tandai selesai supaya tidak berulang saat kembali ke landing. */
-var greetTimer=null,enteredTimer=null;
+/* Cerita pembuka 1x: pose siaga gembul-panik (.kf-armed) dipasang
+   sekarang — di belakang splash bila splash tampil — lalu .kf-play
+   dimulai tepat saat tirai splash selesai terangkat. Tirai CSS
+   berjalan 0,92-1,28 detik, jadi cerita mulai 1,13 detik (~150ms
+   sebelum tirai tuntas, karakter sudah terlihat). Refresh tanpa
+   splash: mulai 0,45 detik, setelah card masuk. Setelah 3,0 detik
+   kelas cerita dicabut; pose dasar .char persis frame akhir Mungil,
+   lalu idle Fase 2 + sapaan Word/PDF menyusul tanpa lompatan. */
+var enteredTimer=null;
+function finishStory(){
+  if(storyDone&&!icons.classList.contains("kf-armed"))return;
+  clearTimeout(storyTimer);clearTimeout(settleTimer);
+  icons.classList.remove("kf-armed","kf-play");
+  icons.classList.add("kf-settled");
+  document.body.classList.remove("kf-story-armed");
+  var wasDone=storyDone;
+  storyDone=true;
+  syncIdle();
+  if(!wasDone&&!reduced.matches&&landingActive){
+    greetTimer=setTimeout(function(){
+      if(!landingActive)return;
+      chars.forEach(function(char){
+        var kind=char.getAttribute("data-kind");
+        if(kind==="word"){pulse(char,"act-greet",950);pulse(char,"happy",950);}
+        if(kind==="pdf"){pulse(char,"wink",950);pulse(char,"blush",1050);pulse(char,"happy",950);}
+      });
+    },260);
+  }
+}
 if(!reduced.matches){
-  greetTimer=setTimeout(function(){
-    if(!landingActive)return;
-    chars.forEach(function(char){
-      var kind=char.getAttribute("data-kind");
-      if(kind==="word"){pulse(char,"act-greet",950);pulse(char,"happy",950);}
-      if(kind==="pdf"){pulse(char,"wink",950);pulse(char,"blush",1050);pulse(char,"happy",950);}
-    });
-  },enterBase+680);
+  icons.classList.add("kf-armed");
+  document.body.classList.add("kf-story-armed");
+  storyTimer=setTimeout(function(){
+    icons.classList.add("kf-play");
+    settleTimer=setTimeout(finishStory,3050);
+  },splash?1130:450);
+}else{
+  icons.classList.add("kf-settled");
 }
 /* Saat splash tampil, tandai selesai sebelum kelas kf-intro dicabut
    (1,3 detik) supaya entrance tidak tiba-tiba berputar setelahnya. */
@@ -4011,18 +4048,18 @@ enteredTimer=setTimeout(function(){
 chars.forEach(function(char){
   char.addEventListener("pointerenter",function(ev){
     if(ev.pointerType&&ev.pointerType!=="mouse")return;
-    if(reduced.matches)return;
+    if(reduced.matches||!storyDone)return;
     pulse(char,"react",560);pulse(char,"happy",620);
   });
   char.addEventListener("pointerdown",function(){
-    if(reduced.matches)return;
+    if(reduced.matches||!storyDone)return;
     pulse(char,"react",560);pulse(char,"happy",620);
   });
 });
 /* Tombol Pilih File ditekan: semua karakter melirik ke bawah. */
 var lookTimer=null;
 function lookDown(){
-  if(reduced.matches)return;
+  if(reduced.matches||!storyDone)return;
   icons.classList.add("look-down");
   clearTimeout(lookTimer);
   lookTimer=setTimeout(function(){icons.classList.remove("look-down");},780);
@@ -4081,6 +4118,8 @@ if(!reduced.matches&&"IntersectionObserver" in window&&reveals.length){
 /* Bersihkan timer, observer, dan listener saat halaman ditinggalkan. */
 function cleanup(){
   stopIdle();
+  clearTimeout(storyTimer);
+  clearTimeout(settleTimer);
   clearTimeout(greetTimer);
   clearTimeout(enteredTimer);
   clearTimeout(lookTimer);
@@ -4099,6 +4138,9 @@ window.KecilkanFileMotion={
   state:function(){
     return {running:running,inView:inView,tabVisible:tabVisible,
       landingActive:landingActive,reducedMotion:reduced.matches,
+      storyDone:storyDone,
+      storyPhase:icons.classList.contains("kf-play")?"playing":
+        icons.classList.contains("kf-armed")?"armed":"settled",
       characters:chars.length};
   }
 };
