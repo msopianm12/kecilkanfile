@@ -123,15 +123,19 @@
           <button type="button" id="toolChipReset" aria-label="Kembali ke semua format">×</button>
         </div>
         <div class="upload-zone" id="dropZone" tabindex="0" role="button" aria-label="Pilih file untuk dikompres, atau seret file ke sini">
-          <!-- Empat karakter file: SVG inline berlayer (badan, pipi, mata
-               kiri/kanan, mulut terpisah) supaya bisa berkedip, melirik,
-               dan berekspresi. Bentuk, warna, dan logo sama seperti ikon
-               format di menu; animasinya diatur modul gerak di akhir body. -->
+          <!-- Empat karakter file: SVG inline berlayer (kertas belakang,
+               badan, pipi, mata, mulut, wajah panik & meringis terpisah)
+               untuk cerita pembuka Kegedean -> Squish -> Mungil, lalu idle
+               berkedip/melirik. Karakter hijau tetap satu ikon gunung dan
+               mata-mulutnya tetap tampil di tahap Mungil. Panah oranye,
+               kepulan, kilau, dan panah dashed drag adalah overlay SVG
+               di dalam .file-icons; koreografinya CSS keyframes murni
+               (transform/opacity) di style.css, pemicunya modul gerak. -->
           <div class="file-icons" id="fileIcons" aria-hidden="true">
             <div class="char fi-word" data-kind="word">
               <svg data-kind="word" viewBox="0 0 72 80">
                 <g class="char-body">
-                  <rect x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
+                  <rect class="back-paper" x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
                   <rect x="4" y="14" width="57" height="62" rx="11" fill="#CDE6FF" stroke="#18181B" stroke-width="2.8"/>
                   <rect x="10" y="50" width="25" height="20" rx="5" fill="#185ABD"/>
                   <text x="22.5" y="65" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">W</text>
@@ -142,12 +146,26 @@
                 <circle class="eye eye-l" cx="23" cy="34" r="2.7" fill="#18181B"/>
                 <circle class="eye eye-r" cx="42" cy="34" r="2.7" fill="#18181B"/>
                 <path class="mouth" d="M28 39.5q4.5 4.6 9 0" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"/>
+                <g class="face-panic" aria-hidden="true">
+                  <path d="M16.5 25.5q6-4.5 11.5-1.5M47.5 24q5.5-3 11.5 1.5" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="23" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="42" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="23" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="42" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="32.5" cy="44" r="3.3" fill="#7C2D12" stroke="#18181B" stroke-width="1.8"/>
+                  <path class="sweat" d="M8.5 17c2.6 3.4 4 5.6 4 7.6a4 4 0 1 1-8 0c0-2 1.4-4.2 4-7.6Z" fill="#7DD3FC" stroke="#18181B" stroke-width="1.6" stroke-linejoin="round"/>
+                  <g class="panic-mark"><path d="M65 7v10" stroke="#FF5C1A" stroke-width="3.6" stroke-linecap="round"/><circle cx="65" cy="22.5" r="2.1" fill="#FF5C1A"/></g>
+                </g>
+                <g class="face-squish" aria-hidden="true">
+                  <path d="M17.5 30.5l7.5 4-7.5 4M47.5 30.5l-7.5 4 7.5 4" fill="none" stroke="#18181B" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M26.5 43.5q3-3.2 6 0q3 3.2 6 0" fill="none" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
               </svg>
             </div>
             <div class="char fi-ppt" data-kind="ppt">
               <svg data-kind="ppt" viewBox="0 0 72 80">
                 <g class="char-body">
-                  <rect x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
+                  <rect class="back-paper" x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
                   <rect x="4" y="14" width="57" height="62" rx="11" fill="#FFE3B3" stroke="#18181B" stroke-width="2.8"/>
                   <rect x="10" y="50" width="25" height="20" rx="5" fill="#E85D04"/>
                   <text x="22.5" y="65" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">P</text>
@@ -159,12 +177,26 @@
                 <circle class="eye eye-l" cx="23" cy="34" r="2.7" fill="#18181B"/>
                 <circle class="eye eye-r" cx="42" cy="34" r="2.7" fill="#18181B"/>
                 <path class="mouth" d="M28 39.5q4.5 4.6 9 0" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"/>
+                <g class="face-panic" aria-hidden="true">
+                  <path d="M16.5 25.5q6-4.5 11.5-1.5M47.5 24q5.5-3 11.5 1.5" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="23" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="42" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="23" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="42" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="32.5" cy="44" r="3.3" fill="#7C2D12" stroke="#18181B" stroke-width="1.8"/>
+                  <path class="sweat" d="M8.5 17c2.6 3.4 4 5.6 4 7.6a4 4 0 1 1-8 0c0-2 1.4-4.2 4-7.6Z" fill="#7DD3FC" stroke="#18181B" stroke-width="1.6" stroke-linejoin="round"/>
+                  <g class="panic-mark"><path d="M65 7v10" stroke="#FF5C1A" stroke-width="3.6" stroke-linecap="round"/><circle cx="65" cy="22.5" r="2.1" fill="#FF5C1A"/></g>
+                </g>
+                <g class="face-squish" aria-hidden="true">
+                  <path d="M17.5 30.5l7.5 4-7.5 4M47.5 30.5l-7.5 4 7.5 4" fill="none" stroke="#18181B" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M26.5 43.5q3-3.2 6 0q3 3.2 6 0" fill="none" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
               </svg>
             </div>
             <div class="char fi-pdf" data-kind="pdf">
               <svg data-kind="pdf" viewBox="0 0 72 80">
                 <g class="char-body">
-                  <rect x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
+                  <rect class="back-paper" x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
                   <rect x="4" y="14" width="57" height="62" rx="11" fill="#FFC9CE" stroke="#18181B" stroke-width="2.8"/>
                   <rect x="9" y="50" width="47" height="21" rx="6" fill="#E81123"/>
                   <path d="M22 53.5c-4.8 4.6-6.2 10.2-3.8 13.4 2 2.7 6.4.6 6.2-3.4-.2-3.6-2.6-6.4-2.4-10M24.4 63.4c1.7 2.5 3.8 4 6.1 4.5" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"/>
@@ -175,12 +207,26 @@
                 <circle class="eye eye-l" cx="23" cy="34" r="2.7" fill="#18181B"/>
                 <circle class="eye eye-r" cx="42" cy="34" r="2.7" fill="#18181B"/>
                 <path class="mouth" d="M28 39.5q4.5 4.6 9 0" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"/>
+                <g class="face-panic" aria-hidden="true">
+                  <path d="M16.5 25.5q6-4.5 11.5-1.5M47.5 24q5.5-3 11.5 1.5" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="23" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="42" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="23" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="42" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="32.5" cy="44" r="3.3" fill="#7C2D12" stroke="#18181B" stroke-width="1.8"/>
+                  <path class="sweat" d="M8.5 17c2.6 3.4 4 5.6 4 7.6a4 4 0 1 1-8 0c0-2 1.4-4.2 4-7.6Z" fill="#7DD3FC" stroke="#18181B" stroke-width="1.6" stroke-linejoin="round"/>
+                  <g class="panic-mark"><path d="M65 7v10" stroke="#FF5C1A" stroke-width="3.6" stroke-linecap="round"/><circle cx="65" cy="22.5" r="2.1" fill="#FF5C1A"/></g>
+                </g>
+                <g class="face-squish" aria-hidden="true">
+                  <path d="M17.5 30.5l7.5 4-7.5 4M47.5 30.5l-7.5 4 7.5 4" fill="none" stroke="#18181B" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M26.5 43.5q3-3.2 6 0q3 3.2 6 0" fill="none" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
               </svg>
             </div>
             <div class="char fi-img" data-kind="gambar">
               <svg data-kind="gambar" viewBox="0 0 72 80">
                 <g class="char-body">
-                  <rect x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
+                  <rect class="back-paper" x="19" y="3" width="47" height="60" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="2.8" transform="rotate(4 42 33)"/>
                   <rect x="4" y="14" width="57" height="62" rx="11" fill="#BFF0D2" stroke="#18181B" stroke-width="2.8"/>
                   <rect x="10" y="50" width="45" height="21" rx="5" fill="#CDEFFF"/>
                   <circle cx="46" cy="56" r="3.6" fill="#FFC93C"/>
@@ -192,14 +238,35 @@
                 <circle class="eye eye-l" cx="23" cy="34" r="2.7" fill="#18181B"/>
                 <circle class="eye eye-r" cx="42" cy="34" r="2.7" fill="#18181B"/>
                 <path class="mouth" d="M28 39.5q4.5 4.6 9 0" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"/>
+                <g class="face-panic" aria-hidden="true">
+                  <path d="M16.5 25.5q6-4.5 11.5-1.5M47.5 24q5.5-3 11.5 1.5" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="23" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="42" cy="33.5" r="5.2" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+                  <circle cx="23" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="42" cy="34.5" r="2.2" fill="#18181B"/>
+                  <circle cx="32.5" cy="44" r="3.3" fill="#7C2D12" stroke="#18181B" stroke-width="1.8"/>
+                  <path class="sweat" d="M8.5 17c2.6 3.4 4 5.6 4 7.6a4 4 0 1 1-8 0c0-2 1.4-4.2 4-7.6Z" fill="#7DD3FC" stroke="#18181B" stroke-width="1.6" stroke-linejoin="round"/>
+                  <g class="panic-mark"><path d="M65 7v10" stroke="#FF5C1A" stroke-width="3.6" stroke-linecap="round"/><circle cx="65" cy="22.5" r="2.1" fill="#FF5C1A"/></g>
+                </g>
+                <g class="face-squish" aria-hidden="true">
+                  <path d="M17.5 30.5l7.5 4-7.5 4M47.5 30.5l-7.5 4 7.5 4" fill="none" stroke="#18181B" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M26.5 43.5q3-3.2 6 0q3 3.2 6 0" fill="none" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
               </svg>
             </div>
+            <svg class="kf-press kf-press-top" viewBox="0 0 48 36" aria-hidden="true"><path d="M18 2.5h12V16h9.5L24 33.5 8.5 16H18Z" fill="#FF5C1A" stroke="#18181B" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg class="kf-press kf-press-bottom" viewBox="0 0 48 36" aria-hidden="true"><path d="M18 33.5h12V20h9.5L24 2.5 8.5 20H18Z" fill="#FF5C1A" stroke="#18181B" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg class="kf-puff kf-puff-l" viewBox="0 0 52 34" aria-hidden="true"><path d="M4 10h9M2 18h11M5 26h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M27 29a6.5 6.5 0 1 1 1.8-12.7A9.5 9.5 0 0 1 46 13a7.5 7.5 0 1 1-1 16Z" fill="#FFFFFF" stroke="#18181B" stroke-width="2.2" stroke-linejoin="round"/></svg>
+            <svg class="kf-puff kf-puff-r" viewBox="0 0 52 34" aria-hidden="true"><path d="M48 10h-9M50 18H39M47 26h-8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M25 29a6.5 6.5 0 1 0-1.8-12.7A9.5 9.5 0 0 0 6 13a7.5 7.5 0 1 0 1 16Z" fill="#FFFFFF" stroke="#18181B" stroke-width="2.2" stroke-linejoin="round"/></svg>
+            <span class="kf-spark sp1"></span><span class="kf-spark sp2"></span><span class="kf-spark sp3"></span><span class="kf-spark sp4"></span>
+            <svg class="kf-drag-arrow kf-drag-l" viewBox="0 0 36 18" aria-hidden="true"><path d="M2 9h24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="4.5 4.5"/><path d="M21 3l7.5 6L21 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="kf-drag-arrow kf-drag-r" viewBox="0 0 36 18" aria-hidden="true"><path d="M34 9H10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="4.5 4.5"/><path d="M15 3L7.5 9 15 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </div>
           <button type="button" class="btn-primary" id="pickBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Pilih File
           </button>
-          <p class="drop-text"><span class="normal-only"><span class="drop-desktop">Seret dan lepas file di sini</span><span class="drop-mobile">Bisa pilih beberapa file sekaligus</span></span><span class="drag-only">Lepaskan di sini!</span></p>
+          <p class="drop-text"><span class="normal-only"><span class="drop-desktop">Seret dan lepas file di sini</span><span class="drop-mobile">Bisa pilih beberapa file sekaligus</span></span><span class="drag-only">Lepas di sini!</span></p>
           <p class="drop-note" id="dropNote" hidden></p>
         </div>
       </div>

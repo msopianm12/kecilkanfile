@@ -293,35 +293,46 @@ h1 .h1-c{color:var(--orange)}
   max-width:760px;margin:27px auto 0;background:var(--surface);
   border:2px solid var(--line);border-radius:22px;
   box-shadow:4px 4px 0 var(--shadow-ink);
-  padding:26px 24px 24px;text-align:center;cursor:pointer;
+  /* Ruang atas/bawah ekstra untuk panah oranye fase Squish supaya
+     tidak bertabrakan dengan border maupun tombol Pilih File. */
+  padding:30px 24px 24px;text-align:center;cursor:pointer;
   transition:border-color .15s,background .15s,transform .18s var(--spring),box-shadow .18s ease;
 }
 .upload-zone.drag{
-  border-color:var(--orange);background:var(--surface-2);
+  border-color:var(--orange);border-style:dashed;background:var(--surface-2);
   transform:scale(1.01);box-shadow:5px 5px 0 var(--shadow-ink);
 }
-.file-icons{display:flex;justify-content:center;align-items:flex-end;gap:clamp(6px,2vw,18px);margin-bottom:20px}
-/* Karakter berlayer: pembungkus .char memegang rotasi asli + entrance,
-   svg di dalamnya bergerak idle, mata/mulut/pipi bergerak sendiri. */
+.file-icons{
+  position:relative;display:flex;justify-content:center;align-items:flex-end;
+  gap:clamp(6px,2vw,18px);margin-bottom:26px;
+}
+/* Karakter berlayer: pembungkus .char memegang rotasi asli dan skala
+   akhir Mungil (0,9) — pose dasar inilah state tetap setelah cerita
+   pembuka selesai, jadi transisi Fase 1 -> Fase 2 tanpa lompatan.
+   svg di dalamnya bergerak idle, mata/mulut/pipi bergerak sendiri.
+   --cx = arah merapat ke tengah saat Squish/drag (kiri positif). */
 .file-icons .char{
   width:clamp(56px,18vw,118px);flex:0 1 auto;
-  transform:rotate(var(--rot,0deg)) translateY(var(--ty,0px));
-  transition:transform .22s var(--spring);
+  transform:rotate(var(--rot,0deg)) translateY(var(--ty,0px)) scale(.9);
+  transform-origin:50% 85%;
+  transition:transform .28s var(--spring);
 }
-.file-icons .fi-word{--rot:-4deg;--ty:2px}
-.file-icons .fi-ppt{--rot:2.5deg}
-.file-icons .fi-pdf{--rot:-2.5deg}
-.file-icons .fi-img{--rot:4deg;--ty:2px}
+.file-icons .fi-word{--rot:-4deg;--ty:2px;--cx:clamp(9px,2.4vw,18px)}
+.file-icons .fi-ppt{--rot:2.5deg;--cx:clamp(3px,.8vw,6px)}
+.file-icons .fi-pdf{--rot:-2.5deg;--cx:clamp(-6px,-.8vw,-3px)}
+.file-icons .fi-img{--rot:4deg;--ty:2px;--cx:clamp(-18px,-2.4vw,-9px)}
 .file-icons .char svg{
   display:block;width:100%;height:auto;aspect-ratio:72/80;
-  transform-origin:50% 88%;
+  transform-origin:50% 88%;overflow:visible;
   transition:opacity .2s,filter .2s;
 }
-.file-icons svg.dim{opacity:.22;filter:grayscale(.7)}
-.upload-zone.drag .fi-word{transform:rotate(-9deg) translateY(-12px)}
-.upload-zone.drag .fi-ppt{transform:rotate(-2deg) translateY(-18px)}
-.upload-zone.drag .fi-pdf{transform:rotate(3deg) translateY(-18px)}
-.upload-zone.drag .fi-img{transform:rotate(9deg) translateY(-12px)}
+.file-icons .char svg.dim{opacity:.22;filter:grayscale(.7)}
+/* Fase 3 (drag file): tetap Mungil, merapat hangat ke tengah dan
+   mendongak naik seolah siap menangkap file. */
+.upload-zone.drag .fi-word{transform:translate(calc(var(--cx)*.75),-10px) rotate(-6deg) scale(.9)}
+.upload-zone.drag .fi-ppt{transform:translate(var(--cx),-15px) rotate(-1deg) scale(.9)}
+.upload-zone.drag .fi-pdf{transform:translate(var(--cx),-15px) rotate(1deg) scale(.9)}
+.upload-zone.drag .fi-img{transform:translate(calc(var(--cx)*.75),-10px) rotate(6deg) scale(.9)}
 .upload-zone .btn-primary{min-width:min(320px,100%);padding:15px 40px;font-size:19px}
 /* Tekanan fisik tombol Pilih File: turun 3,5px, shadow menyusut. */
 .upload-zone .btn-primary:active{transform:translate(3.5px,3.5px);box-shadow:.5px .5px 0 var(--shadow-ink)}
@@ -821,7 +832,7 @@ html[data-theme="dark"] .footer-mascot .fm-motion{stroke:#FFFBF2}
 }
 .progress.show{display:block}
 .progress i{display:block;height:100%;width:0;background:var(--orange);transition:width .25s}
-.file-actions{display:flex;align-items:center;gap:8px}
+.file-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .remove-btn{
   width:42px;height:42px;min-height:42px;border:2px solid var(--line);border-radius:12px;
   background:var(--surface);box-shadow:2.5px 2.5px 0 var(--shadow-ink);color:var(--ink);
@@ -1037,6 +1048,153 @@ input.cmp-range::-moz-range-thumb{width:46px;height:100%;background:transparent;
   from{transform:translateY(0) scale(1.02,.98)}
   to{transform:translateY(-4px) scale(.98,1.03)}
 }
+/* Panah dashed kiri/kanan saat drag: muncul menunjuk ke kelompok
+   karakter, hilang mulus saat drag keluar/drop. */
+.kf-drag-arrow{
+  position:absolute;top:50%;width:36px;height:18px;margin-top:-9px;z-index:3;color:var(--ink);
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease,transform .28s var(--spring);
+}
+.kf-drag-l{left:max(-4px,calc(50% - 322px));transform:translateX(-7px)}
+.kf-drag-r{right:max(-4px,calc(50% - 322px));transform:translateX(7px)}
+.upload-zone.drag .kf-drag-arrow{opacity:1;transform:translateX(0)}
+
+/* ---------- cerita pembuka: Kegedean -> Squish! -> Mungil! ----------
+   Fase 1 berjalan 1x selama 3,0 detik (pure CSS keyframes, hanya
+   transform & opacity), dipicu kelas .kf-play dari modul gerak tepat
+   setelah tirai splash terangkat (atau di awal bila splash tidak
+   tampil). Pose .kf-armed = frame 0% persis, jadi tidak ada pop saat
+   animasi mulai; pose dasar .char = frame 100% persis (Mungil 0,9),
+   jadi Fase 2 idle menyambung tanpa layout shift. Tanpa badge angka.
+   prefers-reduced-motion: kelas tidak pernah ditambahkan JS dan
+   aturan global mematikan animasi, karakter langsung Mungil tenang.
+   Garis waktu: 0-35% Kegedean (0-1,05s) · 35-65% Squish (1,05-1,95s)
+   · 65-100% Mungil (1,95-3,00s). */
+.char .back-paper{
+  transform-box:fill-box;transform-origin:center;
+  /* Terselip rapi & rapat di balik badan pada state Mungil. */
+  transform:translate(1px,-1px) rotate(3.5deg);
+}
+.char .face-panic,.char .face-squish{opacity:0;pointer-events:none}
+.kf-press,.kf-puff,.kf-spark{position:absolute;z-index:3;opacity:0;pointer-events:none}
+.kf-press{left:50%;width:46px;height:auto;margin-left:-23px}
+.kf-press-top{top:-22px}
+.kf-press-bottom{bottom:-20px}
+.kf-puff{top:44%;width:46px;height:auto;color:var(--ink)}
+.kf-puff-l{left:max(-10px,calc(50% - 318px))}
+.kf-puff-r{right:max(-10px,calc(50% - 318px))}
+.kf-spark{width:17px;height:4.5px;border-radius:99px;background:var(--yellow)}
+.kf-spark.sp1{left:max(0px,calc(50% - 288px));top:0;--spark-rot:-32deg}
+.kf-spark.sp2{right:max(0px,calc(50% - 288px));top:4px;--spark-rot:32deg;background:var(--mint)}
+.kf-spark.sp3{left:max(6px,calc(50% - 242px));bottom:2px;--spark-rot:28deg;background:var(--mint)}
+.kf-spark.sp4{right:max(6px,calc(50% - 242px));bottom:-2px;--spark-rot:-28deg}
+/* Pose siaga sebelum cerita mulai (di belakang splash / sesaat di
+   awal refresh tanpa splash): gembul panik, kertas mencuat lebar. */
+.file-icons.kf-armed .char{
+  transition:none;
+  transform:translateX(calc(var(--cx)*-.55)) translateY(var(--ty,0px))
+    rotate(calc(var(--rot,0deg)*1.7)) scale(1.16,1.12);
+}
+.file-icons.kf-armed .back-paper{transform:translate(8px,-8px) rotate(11deg)}
+.file-icons.kf-armed .face-panic{opacity:1}
+.file-icons.kf-armed .char .eye,.file-icons.kf-armed .char .mouth{opacity:0}
+/* Fase 1 berjalan. */
+.file-icons.kf-play .char{transition:none;animation:kfStoryChar 3s ease-in-out both;will-change:transform}
+.file-icons.kf-play .back-paper{animation:kfStoryPaper 3s ease-in-out both;will-change:transform}
+.file-icons.kf-play .face-panic{animation:kfFacePanic 3s ease-in-out both}
+.file-icons.kf-play .face-squish{animation:kfFaceSquish 3s ease-in-out both}
+.file-icons.kf-play .char .eye,.file-icons.kf-play .char .mouth{animation:kfFaceHappy 3s ease-in-out both}
+.file-icons.kf-play .panic-mark{
+  transform-box:fill-box;transform-origin:center;
+  animation:kfPanicMark .42s ease-in-out 0s 3;
+}
+.file-icons.kf-play .sweat{
+  transform-box:fill-box;transform-origin:center;
+  animation:kfSweat .9s ease-in-out 0s 2;
+}
+.file-icons.kf-play .kf-press-top{animation:kfPressTop 3s ease-in-out both;will-change:transform,opacity}
+.file-icons.kf-play .kf-press-bottom{animation:kfPressBottom 3s ease-in-out both;will-change:transform,opacity}
+.file-icons.kf-play .kf-puff-l{animation:kfPuffL 3s ease-in-out both}
+.file-icons.kf-play .kf-puff-r{animation:kfPuffR 3s ease-in-out both}
+.file-icons.kf-play .kf-spark{animation:kfSpark 3s ease-in-out both}
+.file-icons.kf-play .kf-spark.sp2,.file-icons.kf-play .kf-spark.sp4{animation-delay:.07s}
+@keyframes kfStoryChar{
+  /* 01. Kegedean: gembul, berdesakan miring lebar, lalu getar kaget
+     ringan mulai ~0,85s (28%) sebelum ditekan. */
+  0%{transform:translateX(calc(var(--cx)*-.55)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*1.7)) scale(1.16,1.12)}
+  14%{transform:translateX(calc(var(--cx)*-.55)) translateY(calc(var(--ty,0px) - 1.5px)) rotate(calc(var(--rot,0deg)*1.55)) scale(1.17,1.13)}
+  28%{transform:translateX(calc(var(--cx)*-.55)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*1.7)) scale(1.16,1.12)}
+  30%{transform:translateX(calc(var(--cx)*-.55 + 1.6px)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*1.7 + 1.2deg)) scale(1.16,1.12)}
+  32%{transform:translateX(calc(var(--cx)*-.55 - 1.6px)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*1.7 - 1.2deg)) scale(1.16,1.12)}
+  34%{transform:translateX(calc(var(--cx)*-.55 + 1px)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*1.7 + .8deg)) scale(1.16,1.12)}
+  35%{transform:translateX(calc(var(--cx)*-.55)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*1.7)) scale(1.16,1.12);animation-timing-function:cubic-bezier(.45,0,.25,1)}
+  /* 02. Squish!: ditekan mantap ~0,55s, gepeng & merapat ke tengah,
+     tahan sebentar, membal dikit sebelum panah mundur. */
+  47%{transform:translateX(calc(var(--cx)*.35)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*1.1)) scale(1.14,.95)}
+  53%{transform:translateX(var(--cx)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*.6)) scale(1.12,.78)}
+  60%{transform:translateX(var(--cx)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*.6)) scale(1.12,.79)}
+  65%{transform:translateX(calc(var(--cx)*.7)) translateY(var(--ty,0px)) rotate(calc(var(--rot,0deg)*.7)) scale(1.09,.83);animation-timing-function:cubic-bezier(.34,1.56,.64,1)}
+  /* 03. Mungil!: membal springy menciut rapi ke skala akhir 0,9 —
+     persis pose dasar .char, jadi idle Fase 2 menyambung mulus. */
+  80%{transform:translateX(0) translateY(-7px) rotate(calc(var(--rot,0deg)*1.15)) scale(.87,.93)}
+  90%{transform:translateX(0) translateY(calc(var(--ty,0px) + 1.5px)) rotate(var(--rot,0deg)) scale(.925,.875)}
+  100%{transform:translateX(0) translateY(var(--ty,0px)) rotate(var(--rot,0deg)) scale(.9)}
+}
+@keyframes kfStoryPaper{
+  0%,35%{transform:translate(8px,-8px) rotate(11deg)}
+  53%,65%{transform:translate(-2px,2px) rotate(1deg)}
+  82%{transform:translate(2px,-2px) rotate(5deg)}
+  100%{transform:translate(1px,-1px) rotate(3.5deg)}
+}
+@keyframes kfFacePanic{0%,33%{opacity:1}37%,100%{opacity:0}}
+@keyframes kfFaceSquish{0%,34%{opacity:0}38%,63%{opacity:1}67%,100%{opacity:0}}
+@keyframes kfFaceHappy{0%,64%{opacity:0}69%,100%{opacity:1}}
+@keyframes kfPanicMark{
+  0%,100%{transform:rotate(-7deg) scale(1)}
+  50%{transform:rotate(8deg) scale(1.14)}
+}
+@keyframes kfSweat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(2.6px)}
+}
+/* Panah oranye: masuk menekan mantap (tiba 53% = 1,59s), tahan
+   sampai 60%, lalu menarik mundur & memudar di fase Mungil. */
+@keyframes kfPressTop{
+  0%,35%{opacity:0;transform:translateY(-7px)}
+  40%{opacity:1;transform:translateY(-5px)}
+  53%{opacity:1;transform:translateY(3px)}
+  60%{opacity:1;transform:translateY(4px)}
+  65%{opacity:1;transform:translateY(1px)}
+  78%,100%{opacity:0;transform:translateY(-13px)}
+}
+@keyframes kfPressBottom{
+  0%,35%{opacity:0;transform:translateY(5px)}
+  40%{opacity:1;transform:translateY(3px)}
+  53%{opacity:1;transform:translateY(-3px)}
+  60%{opacity:1;transform:translateY(-4px)}
+  65%{opacity:1;transform:translateY(-1px)}
+  78%,100%{opacity:0;transform:translateY(11px)}
+}
+/* Kepulan awan + garis gerak di sisi kiri/kanan saat gepeng. */
+@keyframes kfPuffL{
+  0%,47%{opacity:0;transform:translateX(9px) scale(.65)}
+  55%{opacity:1;transform:translateX(0) scale(1)}
+  63%{opacity:1;transform:translateX(-4px) scale(1.05)}
+  72%,100%{opacity:0;transform:translateX(-11px) scale(.9)}
+}
+@keyframes kfPuffR{
+  0%,47%{opacity:0;transform:translateX(-9px) scale(.65)}
+  55%{opacity:1;transform:translateX(0) scale(1)}
+  63%{opacity:1;transform:translateX(4px) scale(1.05)}
+  72%,100%{opacity:0;transform:translateX(11px) scale(.9)}
+}
+/* Kilau kuning & mint berkedip singkat saat Mungil, lalu hilang. */
+@keyframes kfSpark{
+  0%,66%{opacity:0;transform:rotate(var(--spark-rot,0deg)) scale(.35)}
+  73%{opacity:1;transform:rotate(var(--spark-rot,0deg)) scale(1.2)}
+  80%{opacity:1;transform:rotate(var(--spark-rot,0deg)) scale(.85)}
+  88%,100%{opacity:0;transform:rotate(var(--spark-rot,0deg)) scale(.6)}
+}
 
 /* ---------- entrance sekali saat pertama dibuka (maks ~1,2 detik) ----------
    Jika splash intro tampil, splash itulah intro-nya: entrance hero
@@ -1049,8 +1207,12 @@ html.kf-intro body:not(.entered) header,
 html.kf-intro body:not(.entered) h1 span,
 html.kf-intro body:not(.entered) .subtitle,
 html.kf-intro body:not(.entered) .upload-zone,
-html.kf-intro body:not(.entered) .file-icons .char,
 html.kf-intro body:not(.entered) #pickBtn{animation:none}
+/* Karakter tidak punya entrance sendiri lagi: cerita Kegedean ->
+   Squish -> Mungil adalah entrance-nya. Tanpa splash, card & tombol
+   masuk lebih awal supaya cerita mulai saat card sudah terlihat. */
+body.kf-story-armed:not(.entered) .upload-zone{animation-delay:.08s}
+body.kf-story-armed:not(.entered) #pickBtn{animation-delay:.5s}
 body:not(.entered) header{animation:kfNavIn .5s ease-out var(--enter) both}
 @keyframes kfNavIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
 body:not(.entered) h1 span{animation:kfLineIn .48s var(--spring) both}
@@ -1065,16 +1227,6 @@ body:not(.entered) .upload-zone{animation:kfCardIn .58s var(--spring) calc(var(-
   0%{opacity:0;transform:translateY(20px) scale(.965)}
   65%{opacity:1;transform:translateY(-3px) scale(1.008)}
   100%{opacity:1;transform:none}
-}
-body:not(.entered) .file-icons .char{animation:kfCharIn .46s var(--spring) both}
-body:not(.entered) .file-icons .char:nth-child(1){animation-delay:calc(var(--enter) + .44s)}
-body:not(.entered) .file-icons .char:nth-child(2){animation-delay:calc(var(--enter) + .54s)}
-body:not(.entered) .file-icons .char:nth-child(3){animation-delay:calc(var(--enter) + .64s)}
-body:not(.entered) .file-icons .char:nth-child(4){animation-delay:calc(var(--enter) + .74s)}
-@keyframes kfCharIn{
-  0%{opacity:0;transform:rotate(calc(var(--rot,0deg) - 4deg)) translateY(-16px) scale(.9)}
-  62%{opacity:1;transform:rotate(var(--rot,0deg)) translateY(calc(var(--ty,0px) + 2.5px)) scale(1.04,.95)}
-  100%{opacity:1;transform:rotate(var(--rot,0deg)) translateY(var(--ty,0px)) scale(1,1)}
 }
 body:not(.entered) #pickBtn{animation:kfPopIn .36s var(--spring) calc(var(--enter) + .82s) both}
 @keyframes kfPopIn{
@@ -1127,13 +1279,24 @@ html.motion-ok .reveal.in{
   }
   .file-item.item-antrean,.file-item.item-proses{grid-template-columns:48px minmax(0,1fr) auto}
   .file-badge{width:48px;height:56px}
-  .file-actions{grid-column:1/-1;justify-content:flex-end}
-  .file-actions .btn-download{flex:1;padding:15px 20px}
+  .file-actions{grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap}
+  .file-actions .btn-download{flex:1 1 100%;padding:15px 20px}
+  .file-actions .btn-open-file{flex:1}
   .file-item.item-antrean .file-actions,.file-item.item-proses .file-actions{grid-column:auto}
 }
 @media (max-width:480px){
   .btn-primary{width:100%}
-  .upload-zone{padding:22px 16px 20px;margin-top:24px}
+  .upload-zone{padding:27px 16px 20px;margin-top:24px}
+  .file-icons{margin-bottom:24px}
+  .kf-press{width:38px;margin-left:-19px}
+  .kf-press-top{top:-17px}
+  .kf-press-bottom{bottom:-15px}
+  .kf-puff{width:38px}
+  .kf-puff-l{left:-7px}
+  .kf-puff-r{right:-7px}
+  .kf-drag-arrow{width:28px;height:14px;margin-top:-7px}
+  .kf-drag-l{left:-2px}
+  .kf-drag-r{right:-2px}
   .pg-bars{gap:26px}
   .pg-slot{width:86px}
   .pg-sticker{right:0}
@@ -1167,8 +1330,12 @@ html.motion-ok .reveal.in{
   .header-in{min-height:56px}
   .hero{padding-top:18px}
   h1{font-size:clamp(28px,4.4vw,40px)}
-  .upload-zone{padding-block:18px 16px;margin-top:18px}
+  .upload-zone{padding-block:24px 16px;margin-top:18px}
+  .file-icons{margin-bottom:22px}
   .file-icons .char{width:62px}
+  .kf-press{width:34px;margin-left:-17px}
+  .kf-press-top{top:-15px}
+  .kf-press-bottom{bottom:-13px}
   .screen-head{margin-top:18px}
   .preview-card .pm-img{max-height:46dvh}
 }
