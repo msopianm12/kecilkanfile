@@ -1,6 +1,5 @@
-/* KecilkanFile — JavaScript aplikasi (dimuat di akhir <body>,
-   setelah assets/js/playground-images.js). Urutan bagian sama
-   seperti sebelum dipisah dari index.html:
+/* KecilkanFile — JavaScript aplikasi (dimuat di akhir <body>).
+   Urutan bagian sama seperti sebelum dipisah dari index.html:
    1) penutup splash  2) aplikasi kompres  3) gerak landing
    4) gerak maskot footer. */
 
@@ -3712,11 +3711,10 @@ function pgAnimate(){
   pgPaint(d,0);
   pgRaf=requestAnimationFrame(frame);
 }
-/* Gambar playground (PG_IMG_PANTAI & PG_IMG_PERPUS) dimuat dari
-   assets/js/playground-images.js sebelum file ini. */
+/* Gambar playground dimuat dari assets/img/ agar tidak membebani JS awal. */
 function pgContent(kind){
   if(kind==="photo"){
-    return '<img class="pg-photo-img" src="'+PG_IMG_PANTAI+'" alt="Foto pantai dari atas: laut toska, pasir putih, dan deretan pohon kelapa">'
+    return '<img class="pg-photo-img" src="assets/img/pantai.jpg" loading="lazy" decoding="async" alt="Foto pantai dari atas: laut toska, pasir putih, dan deretan pohon kelapa">'
       +'<p class="pg-caption">IMG_2041.jpg · 4032 × 3024 · pantai dari atas</p>';
   }
   if(kind==="deck"){
@@ -3725,13 +3723,13 @@ function pgContent(kind){
       +'<div class="pg-deck-grid"><div class="pg-chart" aria-hidden="true">'
       +'<i style="height:38%"></i><i style="height:55%"></i><i style="height:47%"></i>'
       +'<i style="height:72%"></i><i style="height:88%"></i></div>'
-      +'<img class="pg-deck-photo" src="'+PG_IMG_PERPUS+'" alt="" style="object-position:78% center"></div>'
+      +'<img class="pg-deck-photo" src="assets/img/perpus.jpg" loading="lazy" decoding="async" alt="" style="object-position:78% center"></div>'
       +'<p class="pg-caption">Target naik bertahap, fokus di tiga kota pertama.</p>';
   }
   return '<p class="pg-kicker">Skripsi · Bab 3</p>'
     +'<h4 class="pg-title">Metode Penelitian</h4>'
     +'<p class="pg-text">Pendekatan deskriptif, data 120 responden dibandingkan antar kelompok.</p>'
-    +'<img class="pg-doc-photo" src="'+PG_IMG_PERPUS+'" alt="">'
+    +'<img class="pg-doc-photo" src="assets/img/perpus.jpg" loading="lazy" decoding="async" alt="">'
     +'<div class="pg-doc-meta"><span>120 responden</span><span>3 kelompok</span><span>Tabel 3.1</span></div>';
 }
 function setPlayground(key){
